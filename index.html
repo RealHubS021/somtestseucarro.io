@@ -2,99 +2,246 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Editor MP3 com Grave (Exporta de Verdade)</title>
-<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/ffmpeg.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TESTE DO DAVI</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
-  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0f172a;color:#e5e7eb}
-  .container{max-width:800px;margin:40px auto;padding:20px}
-  .card{background:#020617;border-radius:10px;padding:20px}
-  h1{text-align:center}
-  label{display:block;margin-top:12px}
-  input,button{width:100%;margin-top:6px}
-  button{padding:12px;background:#6366f1;border:0;border-radius:8px;color:#fff;font-size:16px;cursor:pointer}
+  :root{
+    --fundo1:#ffe5ef; --fundo2:#f3e8ff;
+    --bolha:#ffc8dd; --brilho:#ffffff; --sombra:#f4a6c4;
+    --estourada:#f6dce7; --texto:#7a3c5d; --botao:#ffffff;
+  }
+  body[data-tema="lilas"]{--fundo1:#f3e8ff;--fundo2:#e6dcff;--bolha:#cdb4db;--sombra:#b094c4;--estourada:#e9def2;--texto:#563d6b}
+  body[data-tema="azul"]{--fundo1:#e0f0ff;--fundo2:#d4ecff;--bolha:#a2d2ff;--sombra:#7fb6e6;--estourada:#dcebf8;--texto:#2f5a7a}
+  body[data-tema="menta"]{--fundo1:#e3fbf1;--fundo2:#d6f5ea;--bolha:#a8e6cf;--sombra:#7fcbb0;--estourada:#dcf2e9;--texto:#2e6650}
+  body[data-tema="pessego"]{--fundo1:#fff1e6;--fundo2:#ffe6d5;--bolha:#ffcbb0;--sombra:#f2a585;--estourada:#fbe7dc;--texto:#8a4a30}
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Quicksand',sans-serif;color:var(--texto);
+    background:linear-gradient(160deg,var(--fundo1),var(--fundo2));
+    display:flex;flex-direction:column;align-items:center;
+    transition:background .6s;overflow-x:hidden;user-select:none;
+  }
+  header{text-align:center;padding:18px 16px 6px}
+  h1{font-family:'Pacifico',cursive;font-size:clamp(2rem,7vw,3rem);text-shadow:3px 3px 0 #fff}
+  .placar{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .chip{background:#ffffffcc;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.95rem;border:2px solid #fff}
+
+  .controles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 16px 4px}
+  button{
+    font-family:inherit;font-weight:700;cursor:pointer;border:none;border-radius:999px;
+    padding:9px 16px;background:var(--botao);color:var(--texto);
+    box-shadow:0 4px 0 var(--sombra);transition:transform .12s,box-shadow .12s;font-size:.95rem
+  }
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sombra)}
+  .temas{display:flex;gap:8px;justify-content:center;margin:8px 0 4px}
+  .cor{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px #0002;transition:transform .15s}
+  .cor.ativa{transform:scale(1.25)}
+
+  .folha{
+    margin:14px 16px 10px;padding:16px;border-radius:26px;
+    background:#ffffff88;border:3px solid #fff;backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px #00000014;
+    display:grid;gap:10px;width:min(560px,calc(100vw - 32px));
+    grid-template-columns:repeat(var(--cols,7),1fr);
+    touch-action:none;
+  }
+  .b{
+    aspect-ratio:1;border-radius:50%;cursor:pointer;position:relative;
+    background:radial-gradient(circle at 32% 28%,var(--brilho) 0%,var(--bolha) 55%,var(--sombra) 100%);
+    box-shadow:inset -4px -5px 8px #00000014,0 3px 6px #00000018;
+    transition:transform .08s;
+  }
+  .b::after{content:'';position:absolute;top:18%;left:22%;width:22%;height:14%;background:#fff;border-radius:50%;opacity:.85;transform:rotate(-30deg)}
+  .b:hover{transform:scale(1.05)}
+  .b.pop{
+    background:var(--estourada);
+    box-shadow:inset 3px 3px 6px #00000020;
+    transform:scale(.88);animation:amassa .18s;
+  }
+  .b.pop::after{opacity:0}
+  .b.pop::before{
+    content:'';position:absolute;inset:30%;border-radius:50%;
+    border:2px dashed #00000014;
+  }
+  @keyframes amassa{0%{transform:scale(1.1)}60%{transform:scale(.8)}100%{transform:scale(.88)}}
+  .b.volta{animation:volta .35s ease-out}
+  @keyframes volta{from{transform:scale(0)}to{transform:scale(1)}}
+
+  .msg{min-height:30px;font-weight:700;text-align:center;padding:0 16px;margin-bottom:24px}
+  .fade{animation:fade .5s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+
+  .particula{position:fixed;pointer-events:none;z-index:50;font-size:18px;animation:voa .9s ease-out forwards}
+  @keyframes voa{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+  .confete{position:fixed;top:-20px;pointer-events:none;z-index:60;font-size:22px;animation:cai linear forwards}
+  @keyframes cai{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="card">
-    <h1>Editor MP3 (Grave Real)</h1>
+  <header>
+    <h1>Plástico Bolha</h1>
+    <div class="placar">
+      <span class="chip">💥 <span id="total">0</span> estouradas</span>
+      <span class="chip">📄 folha <span id="folhaN">1</span></span>
+    </div>
+  </header>
 
-    <input type="file" id="fileInput" accept="audio/*">
-
-    <audio id="audio" controls></audio>
-
-    <label>Grave (Bass)</label>
-    <input type="range" id="bass" min="-30" max="30" value="0">
-
-    <label>Volume Final</label>
-    <input type="range" id="volume" min="0.5" max="2" step="0.01" value="1">
-
-    <button id="exportBtn">Exportar MP3 com Grave</button>
-
-    <p id="status"></p>
+  <div class="controles">
+    <button id="btnSom">🔊 Som</button>
+    <button id="btnTam">🔍 Tamanho</button>
+    <button id="btnNova">✨ Folha nova</button>
   </div>
-</div>
+  <div class="temas" id="temas"></div>
+
+  <div class="folha" id="folha"></div>
+  <p class="msg" id="msg">Arrasta o dedo pra estourar várias de uma vez mano!</p>
 
 <script>
-const { FFmpeg } = FFmpegWASM;
-const ffmpeg = new FFmpeg();
+const folha = document.getElementById('folha');
+const msg = document.getElementById('msg');
+let total = 0, folhaN = 1, somLigado = true;
+const tamanhos = [{c:5,n:30},{c:7,n:49},{c:9,n:72}];
+let tamI = 1;
 
-const fileInput = document.getElementById('fileInput');
-const audio = document.getElementById('audio');
-const bass = document.getElementById('bass');
-const volume = document.getElementById('volume');
-const exportBtn = document.getElementById('exportBtn');
-const status = document.getElementById('status');
+/* ---------- Temas ---------- */
+const temas = [['rosa','#ffc8dd'],['lilas','#cdb4db'],['azul','#a2d2ff'],['menta','#a8e6cf'],['pessego','#ffcbb0']];
+const temasDiv = document.getElementById('temas');
+temas.forEach(([nome,cor],i) => {
+  const d = document.createElement('div');
+  d.className = 'cor' + (i===0?' ativa':'');
+  d.style.background = cor;
+  d.title = nome;
+  d.onclick = () => {
+    document.body.dataset.tema = nome;
+    temasDiv.querySelectorAll('.cor').forEach(c=>c.classList.remove('ativa'));
+    d.classList.add('ativa');
+  };
+  temasDiv.appendChild(d);
+});
 
-let file;
-
-fileInput.onchange = () => {
-  file = fileInput.files[0];
-  if(!file){ status.innerText = 'Arquivo inválido'; return; }
-  const url = URL.createObjectURL(file);
-  audio.src = url;
-  audio.muted = false;
-  audio.play().catch(()=>{
-    status.innerText = 'Clique em Play para liberar o áudio';
-  });
+/* ---------- Som ---------- */
+let ctx;
+function pop() {
+  if (!somLigado) return;
+  try {
+    ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+    const t = ctx.currentTime;
+    // estalo de ruído
+    const buf = ctx.createBuffer(1, ctx.sampleRate*0.04, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/d.length, 4);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 1500 + Math.random()*1500; f.Q.value = 1;
+    const g = ctx.createGain(); g.gain.value = .6;
+    src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+    // "plop" fofinho
+    const o = ctx.createOscillator(), g2 = ctx.createGain();
+    o.frequency.setValueAtTime(420 + Math.random()*250, t);
+    o.frequency.exponentialRampToValueAtTime(110, t+.07);
+    g2.gain.setValueAtTime(.18, t); g2.gain.exponentialRampToValueAtTime(.001, t+.09);
+    o.connect(g2).connect(ctx.destination); o.start(t); o.stop(t+.1);
+  } catch(e){}
 }
+document.getElementById('btnSom').onclick = e => {
+  somLigado = !somLigado;
+  e.target.textContent = somLigado ? '🔊 Som' : '🔇 Mudo';
 };
 
-exportBtn.onclick = async () => {
-  if(!file){ alert('Envie um MP3 primeiro'); return; }
-
-  const nome = prompt('Nome do MP3 (sem .mp3)');
-  if(!nome) return;
-
-  status.innerText = 'Carregando FFmpeg (pode demorar na primeira vez)...';
-
-  if(!ffmpeg.loaded){
-    await ffmpeg.load({
-      coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/ffmpeg-core.js'
-    });
+/* ---------- Partículas ---------- */
+const enfeites = ['BOA!','AEE!','AI','UI','OMG!'];
+function particulas(x,y,n=3){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');
+    p.className='particula';
+    p.textContent=enfeites[Math.floor(Math.random()*enfeites.length)];
+    p.style.left=(x-9)+'px'; p.style.top=(y-9)+'px';
+    p.style.setProperty('--dx',(Math.random()*80-40)+'px');
+    p.style.setProperty('--dy',(-30-Math.random()*60)+'px');
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),900);
   }
+}
+function confete(){
+  for(let i=0;i<30;i++){
+    const c=document.createElement('div');
+    c.className='confete';
+    c.textContent=enfeites[Math.floor(Math.random()*enfeites.length)];
+    c.style.left=Math.random()*100+'vw';
+    c.style.animationDuration=(1.8+Math.random()*1.8)+'s';
+    c.style.animationDelay=(Math.random()*.6)+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4500);
+  }
+}
 
-  status.innerText = 'Processando áudio...';
+/* ---------- Mensagens ---------- */
+const mensagens = [
+  'NAO SEI MANO',
+];
+function mostraMsg(t){
+  msg.textContent=t; msg.classList.remove('fade'); void msg.offsetWidth; msg.classList.add('fade');
+}
 
-  const buffer = await file.arrayBuffer();
-  await ffmpeg.writeFile('input.mp3', new Uint8Array(buffer));
+/* ---------- Estourar ---------- */
+function estoura(b, x, y){
+  if (!b || b.classList.contains('pop')) return;
+  b.classList.add('pop');
+  pop();
+  if (navigator.vibrate) navigator.vibrate(12);
+  total++;
+  document.getElementById('total').textContent = total;
+  if (Math.random() < .35) particulas(x,y,2);
+  if (total % 25 === 0) mostraMsg(mensagens[Math.floor(Math.random()*mensagens.length)]);
+  if (!folha.querySelector('.b:not(.pop)')) {
+    confete();
+    mostraMsg('Folha completinha! Lá vem outra 🎉');
+    setTimeout(novaFolha, 1200);
+  }
+}
 
-  const filtro = `bass=g=${bass.value},volume=${volume.value}`;
+/* ---------- Montar folha ---------- */
+function novaFolha(contar=true){
+  const t = tamanhos[tamI];
+  folha.style.setProperty('--cols', t.c);
+  folha.innerHTML='';
+  for(let i=0;i<t.n;i++){
+    const b=document.createElement('div');
+    b.className='b volta';
+    b.style.animationDelay=(i*8)+'ms';
+    folha.appendChild(b);
+  }
+  if (contar) { folhaN++; document.getElementById('folhaN').textContent=folhaN; }
+}
 
-  await ffmpeg.exec(['-i','input.mp3','-af',filtro,'output.mp3']);
+/* Toque e arrasto */
+let arrastando=false;
+function bolhaNoPonto(x,y){
+  const el=document.elementFromPoint(x,y);
+  return el && el.classList && el.classList.contains('b') ? el : null;
+}
+folha.addEventListener('pointerdown',e=>{
+  arrastando=true;
+  folha.setPointerCapture && folha.releasePointerCapture?.(e.pointerId);
+  estoura(bolhaNoPonto(e.clientX,e.clientY),e.clientX,e.clientY);
+});
+window.addEventListener('pointermove',e=>{
+  if(!arrastando) return;
+  estoura(bolhaNoPonto(e.clientX,e.clientY),e.clientX,e.clientY);
+});
+window.addEventListener('pointerup',()=>arrastando=false);
+window.addEventListener('pointercancel',()=>arrastando=false);
 
-  const data = await ffmpeg.readFile('output.mp3');
-  const blob = new Blob([data.buffer], { type:'audio/mp3' });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nome + '.mp3';
-  a.click();
-
-  status.innerText = 'MP3 exportado com sucesso.';
+document.getElementById('btnNova').onclick=()=>novaFolha();
+document.getElementById('btnTam').onclick=()=>{
+  tamI=(tamI+1)%tamanhos.length;
+  novaFolha(false);
+  mostraMsg(['Bolhas grandonas (LAELE)','Tamanho médio ','Bolhinhas pequenas '][tamI]);
 };
+
+novaFolha(false);
 </script>
 </body>
 </html>
